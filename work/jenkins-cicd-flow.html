@@ -1,0 +1,130 @@
+<section id="jenkins-cicd-visual">
+  <header><h2>Jenkins CI/CD on AWS</h2></header>
+  <div class="pipeline-phase" data-phase="ci">
+    <h3>Continuous integration</h3>
+    <ol class="pipeline-stages" aria-label="Continuous integration"></ol>
+  </div>
+  <div class="pipeline-gate">
+    <svg viewBox="0 0 16 24" width="16" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1v20m-4-5 4 5 4-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span><strong>Release gate</strong> · CI passed and auto-deploy enabled</span>
+  </div>
+  <div class="pipeline-phase" data-phase="cd">
+    <h3>AWS deployment</h3>
+    <ol class="pipeline-stages" aria-label="AWS deployment" start="5"></ol>
+  </div>
+  <div class="card pipeline-detail" aria-live="polite" aria-atomic="true">
+    <h3></h3>
+    <p></p>
+    <p class="text-small pipeline-evidence" hidden></p>
+  </div>
+</section>
+
+<style>
+  #jenkins-cicd-visual {
+    --ci: var(--viz-series-1, var(--blue, currentColor));
+    --cd: var(--viz-series-2, var(--green, currentColor));
+    --component-edge: color-mix(in srgb, var(--foreground) 66%, var(--background));
+    color: var(--foreground);
+  }
+  #jenkins-cicd-visual header { margin-block-end: .75rem; padding-inline-end: min(90px, 17%); }
+  #jenkins-cicd-visual h2 { font-size: 1.26em; }
+  #jenkins-cicd-visual h3 { font-size: 1em; }
+  #jenkins-cicd-visual .pipeline-phase {
+    --phase: var(--ci);
+    --phase-surface: color-mix(in srgb, var(--phase) 8%, var(--background));
+    padding: .7rem;
+    border: 1px solid color-mix(in srgb, var(--phase) 35%, var(--border));
+    border-radius: .7rem;
+    background: var(--phase-surface);
+  }
+  #jenkins-cicd-visual [data-phase="cd"] { --phase: var(--cd); }
+  #jenkins-cicd-visual .pipeline-stages {
+    margin: .55rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.1rem;
+  }
+  #jenkins-cicd-visual .pipeline-stage { min-width: 0; position: relative; display: grid; justify-items: center; align-content: start; text-align: center; gap: .25rem; }
+  #jenkins-cicd-visual .pipeline-icon { display: block; width: min(100%, 84px); height: 55px; color: var(--component-edge); }
+  #jenkins-cicd-visual .pipeline-icon * { vector-effect: non-scaling-stroke; }
+  #jenkins-cicd-visual .pipeline-body { fill: var(--background); stroke: currentColor; }
+  #jenkins-cicd-visual .pipeline-side { fill: color-mix(in srgb, var(--phase) 22%, var(--background)); stroke: currentColor; }
+  #jenkins-cicd-visual .pipeline-stroke { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  #jenkins-cicd-visual .pipeline-stage[data-selected] .pipeline-icon { color: var(--phase); }
+  #jenkins-cicd-visual .pipeline-stage[data-selected] .pipeline-body { fill: color-mix(in srgb, var(--phase) 12%, var(--background)); }
+  #jenkins-cicd-visual .pipeline-cue { color: var(--muted-foreground, var(--foreground)); }
+  #jenkins-cicd-visual .pipeline-arrow { position: absolute; inset-inline-start: calc(100% - 8px); top: 22px; width: calc(1.1rem + 16px); height: 12px; color: var(--phase); }
+  #jenkins-cicd-visual .pipeline-gate { display: flex; gap: .35rem; align-items: center; justify-content: center; padding: .35rem 0; }
+  #jenkins-cicd-visual .pipeline-gate svg { flex: none; color: var(--cd); }
+  #jenkins-cicd-visual .pipeline-detail { display: grid; gap: .35rem; margin-block-start: .7rem; }
+  #jenkins-cicd-visual .pipeline-detail p { overflow-wrap: anywhere; }
+  @media (max-width: 540px) {
+    #jenkins-cicd-visual .pipeline-stages { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+    #jenkins-cicd-visual .pipeline-stage { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: .6rem; align-items: center; justify-items: start; text-align: start; }
+    #jenkins-cicd-visual .pipeline-icon { height: 52px; grid-row: 1 / span 2; }
+    #jenkins-cicd-visual .pipeline-arrow { top: auto; bottom: -.7rem; inset-inline-start: 23px; width: 26px; transform: rotate(90deg); }
+    #jenkins-cicd-visual .pipeline-gate { justify-content: start; }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('jenkins-cicd-visual');
+  const stages = [
+    { phase: 'ci', name: 'Git checkout', cue: 'Commit → image tag', title: 'Choose the release', detail: 'Jenkins checks out the source. The image tag comes from the job parameter or the first seven characters of the Git commit SHA.', icon: '<path class="pipeline-side" d="m14 12 11-6h43v30l-11 7H14z"/><rect class="pipeline-body" x="14" y="12" width="43" height="31" rx="3"/><path class="pipeline-stroke" d="M22 35h26M26 21v14m14-14c0 8-14 4-14 10m-3-10h6m8 0h6"/>' },
+    { phase: 'ci', name: 'Run tests', cue: 'Node tests · Vite build', title: 'Verify both services', detail: 'The backend runs npm ci and npm test. The frontend runs npm ci and npm run build. A failed command stops the CI stage.', icon: '<path class="pipeline-side" d="m18 10 10-5h37v33l-10 7H18z"/><rect class="pipeline-body" x="18" y="10" width="37" height="35" rx="3"/><path class="pipeline-stroke" d="m24 21 3 3 5-6m-8 15 3 3 5-6m5-9h11m-11 12h11"/>' },
+    { phase: 'ci', name: 'Build images', cue: 'Nginx UI · Express API', title: 'Package the frontend and backend', detail: 'Jenkins builds each image from its service Dockerfile. The frontend uses Nginx to serve the React build, and the backend image runs Express.', icon: '<path class="pipeline-side" d="m12 16 26-9 26 9v21l-26 9-26-9z"/><path class="pipeline-body" d="m12 16 26 9 26-9-26-9z"/><path class="pipeline-stroke" d="M38 25v21M22 25l8 3m-8 4 8 3m9-22 16 6"/>' },
+    { phase: 'ci', name: 'Trivy scan', cue: 'High and critical findings', title: 'Apply the image security gate', detail: 'The Linux job scans the built images. Trivy exits with an error for fixable high or critical findings, which stops the release.', note: 'The configured scan ignores findings that have no fix available.', icon: '<path class="pipeline-side" d="m19 11 9-6 34 5v14c0 11-10 17-21 23l-9-5z"/><path class="pipeline-body" d="M19 11l19-5 19 5v13c0 10-9 17-19 22-10-5-19-12-19-22z"/><path class="pipeline-stroke" d="m29 25 6 6 12-13"/>' },
+    { phase: 'cd', name: 'Push to ECR', cue: 'Tagged UI and API images', title: 'Publish both tagged images', detail: 'Jenkins authenticates to Amazon ECR and pushes the frontend and API images for the selected environment and image tag.', icon: '<path class="pipeline-side" d="m13 15 11-7h44v29l-11 7H13z"/><rect class="pipeline-body" x="13" y="15" width="44" height="29" rx="3"/><path class="pipeline-stroke" d="M18 24h34m-34 11h34m-29-14h8m-8 10h8m11 0 4-4 4 4m-4-4v11"/>' },
+    { phase: 'cd', name: 'Update SSM', cue: 'Frontend and API URIs', title: 'Set the deployed image references', detail: 'The deploy script updates the per-service SSM parameters with the full ECR image URIs. EC2 user data reads those references when an instance starts.', icon: '<path class="pipeline-side" d="m16 11 10-6h39v33l-10 7H16z"/><rect class="pipeline-body" x="16" y="11" width="39" height="34" rx="3"/><path class="pipeline-stroke" d="M23 22h25m-25 12h25m-17-15v6m11 6v6"/><path class="pipeline-stroke" d="M29 22h4m7 12h4"/>' },
+    { phase: 'cd', name: 'Refresh EC2', cue: 'Auto Scaling group', title: 'Start the instance refresh', detail: 'The Auto Scaling group replaces instances. On startup each replacement reads SSM, pulls the ECR images, and starts Docker Compose.', note: 'The deploy script starts the refresh. Check the ASG refresh status to confirm it finished.', icon: '<path class="pipeline-side" d="m16 10 10-6h39v33l-10 7H16z"/><rect class="pipeline-body" x="16" y="10" width="39" height="34" rx="3"/><path class="pipeline-stroke" d="M25 27a10 10 0 0 1 18-6m0-5v5h-5m8 7a10 10 0 0 1-18 6m0 5v-5h5"/>' },
+    { phase: 'cd', name: 'Smoke test', cue: 'Optional ALB /health', title: 'Check the ALB endpoint', detail: 'When an ALB URL is supplied, Jenkins requests /health to check that the service responds through the load balancer.', note: 'Use /health/ready for MySQL readiness and the integration tests for login and item operations.', icon: '<path class="pipeline-side" d="m12 13 11-7h45v31l-11 7H12z"/><rect class="pipeline-body" x="12" y="13" width="45" height="31" rx="3"/><path class="pipeline-stroke" d="M19 29h7l4-7 6 14 5-7h9"/>' },
+  ];
+  const arrow = '<svg class="pipeline-arrow" viewBox="0 0 32 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6h26m-5-4 5 4-5 4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const heading = root.querySelector('.pipeline-detail h3');
+  const description = root.querySelector('.pipeline-detail p');
+  const note = root.querySelector('.pipeline-evidence');
+
+  for (const phase of ['ci', 'cd']) {
+    const list = root.querySelector(`[data-phase="${phase}"] ol`);
+    const phaseStages = stages.filter(stage => stage.phase === phase);
+    list.innerHTML = phaseStages.map((stage, index) => `
+      <li class="pipeline-stage">
+        <svg class="pipeline-icon" viewBox="0 0 80 50" aria-hidden="true">${stage.icon}</svg>
+        <button type="button" class="btn" data-stage="${stages.indexOf(stage)}">${stage.name}</button>
+        <span class="text-small pipeline-cue">${stage.cue}</span>
+        ${index < phaseStages.length - 1 ? arrow : ''}
+      </li>`).join('');
+  }
+  const buttons = [...root.querySelectorAll('[data-stage]')];
+
+  function showStage(index) {
+    const stage = stages[index];
+    buttons.forEach((button, buttonIndex) => {
+      const selected = index === buttonIndex;
+      button.setAttribute('aria-pressed', String(selected));
+      button.parentElement.toggleAttribute('data-selected', selected);
+    });
+    heading.textContent = stage.title;
+    description.textContent = stage.detail;
+    note.textContent = stage.note || '';
+    note.hidden = !stage.note;
+  }
+
+  function restore(state) {
+    const index = state?.modelContent?.stage;
+    showStage(Number.isInteger(index) && stages[index] ? index : 0);
+  }
+
+  buttons.forEach((button, index) => button.addEventListener('click', () => {
+    showStage(index);
+    window.openai?.setWidgetState?.({ modelContent: { stage: index } })?.catch(() => {});
+  }));
+  window.addEventListener('openai:set_globals', event => {
+    if (event.detail?.globals?.widgetState) restore(event.detail.globals.widgetState);
+  });
+  restore(window.openai?.widgetState);
+})();
+</script>

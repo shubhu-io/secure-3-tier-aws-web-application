@@ -1,0 +1,151 @@
+<section id="aws-devops-flow">
+  <header class="flow-header">
+    <h2>Secure three-tier AWS project</h2>
+    <div class="viz-controls" role="group" aria-label="Flow to explore">
+      <button type="button" class="btn" data-view="request" aria-pressed="true">Request path</button>
+      <button type="button" class="btn" data-view="delivery" aria-pressed="false">Jenkins release</button>
+    </div>
+  </header>
+  <ol class="flow-route" aria-label="Request path"></ol>
+  <div class="card flow-selection" aria-live="polite" aria-atomic="true">
+    <h3></h3>
+    <p></p>
+    <p class="text-small flow-evidence" hidden></p>
+  </div>
+</section>
+
+<style>
+  #aws-devops-flow {
+    --flow-color: var(--viz-series-1, var(--blue, currentColor));
+    --flow-edge: color-mix(in srgb, var(--foreground) 42%, var(--background));
+    --flow-face: color-mix(in srgb, var(--flow-color) 12%, var(--background));
+    --flow-side: color-mix(in srgb, var(--flow-color) 28%, var(--background));
+    color: var(--foreground);
+  }
+  #aws-devops-flow[data-active="delivery"] { --flow-color: var(--viz-series-2, var(--green, currentColor)); }
+  #aws-devops-flow .flow-header { display: grid; gap: .7rem; margin-block-end: .9rem; padding-inline-end: min(90px, 17%); }
+  #aws-devops-flow .flow-header h2 { font-size: 1.22em; }
+  #aws-devops-flow .flow-route {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 .9rem;
+  }
+  #aws-devops-flow .flow-stop { position: relative; display: grid; justify-items: center; align-content: start; gap: .25rem; min-width: 0; text-align: center; }
+  #aws-devops-flow .flow-illustration { display: block; width: min(100%, 95px); height: 60px; color: var(--flow-edge); }
+  #aws-devops-flow .flow-illustration path,
+  #aws-devops-flow .flow-illustration rect,
+  #aws-devops-flow .flow-illustration ellipse { vector-effect: non-scaling-stroke; }
+  #aws-devops-flow .flow-face { fill: var(--flow-face); stroke: currentColor; }
+  #aws-devops-flow .flow-side { fill: var(--flow-side); stroke: currentColor; }
+  #aws-devops-flow .flow-mark { fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+  #aws-devops-flow .flow-stop[data-selected] .flow-illustration { color: var(--flow-color); }
+  #aws-devops-flow .flow-cue { color: var(--muted-foreground, var(--foreground)); }
+  #aws-devops-flow .flow-connector {
+    position: absolute;
+    inset-inline-start: calc(100% - 8px);
+    top: 24px;
+    width: calc(1.25rem + 16px);
+    height: 12px;
+    color: var(--flow-color);
+  }
+  #aws-devops-flow .flow-selection { display: grid; gap: .4rem; }
+  #aws-devops-flow .flow-selection h3 { font-size: 1em; }
+  #aws-devops-flow .flow-selection p { overflow-wrap: anywhere; }
+  #aws-devops-flow .flow-evidence { color: var(--card-foreground, var(--foreground)); }
+  @media (max-width: 540px) {
+    #aws-devops-flow .flow-route { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+    #aws-devops-flow .flow-stop { grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: auto auto; justify-items: start; align-content: center; align-items: center; column-gap: .65rem; text-align: start; }
+    #aws-devops-flow .flow-illustration { grid-row: 1 / span 2; height: 57px; }
+    #aws-devops-flow .flow-connector { top: auto; bottom: -.72rem; inset-inline-start: 24px; width: 28px; height: 12px; transform: rotate(90deg); }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('aws-devops-flow');
+  const route = root.querySelector('.flow-route');
+  const heading = root.querySelector('.flow-selection h3');
+  const description = root.querySelector('.flow-selection p');
+  const evidence = root.querySelector('.flow-evidence');
+  const choices = [...root.querySelectorAll('[data-view]')];
+  const drawings = {
+    browser: '<path class="flow-side" d="M12 9 21 4h43l7 5v29l-9 5H12z"/><rect class="flow-face" x="12" y="9" width="50" height="34" rx="3"/><path class="flow-mark" d="M12 18h50M18 14h1m4 0h1m4 0h1m-8 12h14m-14 7h28"/>',
+    alb: '<path class="flow-side" d="m15 14 11-6h39v29l-11 6H15z"/><rect class="flow-face" x="15" y="14" width="39" height="29" rx="3"/><path class="flow-mark" d="M34 20v8m-12 6v-6h24v6m-12 0v-6"/><path class="flow-mark" d="M32 20h4m-16 15h4m8 0h4m8 0h4"/>',
+    compute: '<path class="flow-side" d="m18 8 12-5h34v36l-12 6H18z"/><rect class="flow-face" x="18" y="8" width="34" height="37" rx="3"/><path class="flow-mark" d="M18 20h34M18 32h34m-27-18h5m-5 12h5m-5 12h5m11-24h4m-4 12h4m-4 12h4"/>',
+    database: '<path class="flow-side" d="M19 13h43v22c0 11-43 11-43 0z"/><ellipse class="flow-face" cx="40.5" cy="13" rx="21.5" ry="7"/><path class="flow-mark" d="M19 23c0 9 43 9 43 0m-43 8c0 9 43 9 43 0"/>',
+    git: '<path class="flow-side" d="m15 15 12-7h40v27l-12 8H15z"/><path class="flow-face" d="M15 15h40v28H15z"/><path class="flow-mark" d="M26 34h15m-13-12v12m8-12c0 5-8 4-8 8m-3-8h6m2 0h6m0 12h5"/>',
+    build: '<path class="flow-side" d="m15 15 12-7h40v27l-12 8H15z"/><path class="flow-face" d="M15 15h40v28H15z"/><path class="flow-mark" d="m23 29 4 4 7-9m4 3h10m-10 5h10"/>',
+    registry: '<path class="flow-side" d="m14 16 26-9 25 9v20l-25 9-26-9z"/><path class="flow-face" d="M14 16l26 9 25-9-25-9z"/><path class="flow-mark" d="M40 25v20M23 24l8 3m-8 4 8 3"/>',
+  };
+  const views = {
+    request: [
+      ['browser', 'Browser', 'React UI · JSON API', 'Create an item', 'The browser sends POST /api/items with a bearer token. The dev ALB uses HTTP. A domain and ACM certificate enable HTTPS.'],
+      ['alb', 'Public ALB', 'Two public subnets', 'Forward to EC2', 'The ALB sends HTTP to the app target group on port 80. The app security group allows that port from the ALB security group.'],
+      ['compute', 'Private EC2', 'Nginx · Express', 'Serve the app and handle the API', 'Nginx serves React on port 80. Express listens on port 3000 and checks the JWT on protected routes.', 'Nginx preserves the full /api/ request path when forwarding to Express.'],
+      ['database', 'Isolated RDS', 'MySQL 8.0 · TCP 3306', 'Store the item', 'Express writes the item for the signed-in user. The database security group accepts port 3306 from the app security group. Dev uses single-AZ RDS.'],
+    ],
+    delivery: [
+      ['git', 'Git checkout', 'Commit · image tag', 'Choose the release', 'Jenkins checks out the repo and uses the selected tag or a short Git commit SHA for the images.'],
+      ['build', 'CI and scan', 'Tests · Docker · Trivy', 'Verify the container builds', 'Jenkins runs the backend tests and frontend build, packages both Docker images, and uses Trivy on Linux to check for fixable high and critical findings.'],
+      ['registry', 'ECR and SSM', 'Images · release refs', 'Publish and point to the new images', 'The pipeline pushes both tagged images to ECR, then updates the frontend and backend image references in SSM Parameter Store.'],
+      ['compute', 'EC2 refresh', 'ASG · optional smoke test', 'Start the rollout', 'The deploy script starts an instance refresh. Replacement instances read SSM and pull from ECR. With an ALB URL supplied, Jenkins checks /health.', 'The /health check can pass while MySQL is unavailable. /health/ready checks database connectivity.'],
+    ],
+  };
+  const connector = '<svg class="flow-connector" viewBox="0 0 32 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6h26m-5-4 5 4-5 4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let currentView = 'request';
+  let currentStep = 0;
+
+  function selectStep(index) {
+    currentStep = index;
+    const [, , , title, detail, note] = views[currentView][index];
+    [...route.children].forEach((item, itemIndex) => {
+      item.toggleAttribute('data-selected', itemIndex === index);
+      item.querySelector('button').setAttribute('aria-pressed', String(itemIndex === index));
+    });
+    heading.textContent = title;
+    description.textContent = detail;
+    evidence.textContent = note || '';
+    evidence.hidden = !note;
+  }
+
+  function saveSelection() {
+    window.openai?.setWidgetState?.({ modelContent: { view: currentView, step: currentStep } })?.catch(() => {});
+  }
+
+  function showView(view, step = 0) {
+    currentView = view;
+    root.dataset.active = view;
+    choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+    route.setAttribute('aria-label', view === 'request' ? 'Request path' : 'Jenkins release');
+    route.innerHTML = views[view].map(([drawing, name, cue], index) => `
+      <li class="flow-stop">
+        <svg class="flow-illustration" viewBox="0 0 80 50" aria-hidden="true">${drawings[drawing]}</svg>
+        <button type="button" class="btn" data-step="${index}">${name}</button>
+        <span class="text-small flow-cue">${cue}</span>
+        ${index < views[view].length - 1 ? connector : ''}
+      </li>`).join('');
+    selectStep(step);
+  }
+
+  function restoreSelection(state) {
+    const view = state?.modelContent?.view === 'delivery' ? 'delivery' : 'request';
+    const step = state?.modelContent?.step;
+    showView(view, Number.isInteger(step) && step >= 0 && step < views[view].length ? step : 0);
+  }
+
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || !root.contains(button)) return;
+    if (button.dataset.view) showView(button.dataset.view);
+    else if (button.dataset.step !== undefined) selectStep(Number(button.dataset.step));
+    saveSelection();
+  });
+  window.addEventListener('openai:set_globals', event => {
+    if (event.detail?.globals?.widgetState) restoreSelection(event.detail.globals.widgetState);
+  });
+  restoreSelection(window.openai?.widgetState);
+})();
+</script>

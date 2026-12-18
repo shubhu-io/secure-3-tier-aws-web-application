@@ -21,13 +21,11 @@ check() {
   fi
 }
 
-EMAIL="test-$(date +%s)@example.com"
+EMAIL="test-$(date +%s)-$$@example.com"
 
-echo "==> 1. Health endpoint"
-CODE="$(curl -s -o /tmp/h.json -w '%{http_code}' "$URL/health")"
-DB="$(grep -o '"db":"[a-z]*"' /tmp/h.json 2>/dev/null)"
-[ "$CODE" = "200" ] && printf '%s' "$DB" | grep -q connected
-check $? "GET /health -> 200, db connected ($DB)"
+echo "==> 1. Database readiness"
+CODE="$(curl -s -o /dev/null -w '%{http_code}' "$URL/health/ready")"
+[ "$CODE" = "200" ]; check $? "GET /health/ready -> 200 (got: $CODE)"
 
 echo "==> 2. Register a user"
 REG="$(curl -s -X POST "$URL/api/auth/register" \

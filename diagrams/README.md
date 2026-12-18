@@ -1,6 +1,8 @@
 # Architecture Diagrams
 
-All platform diagrams are crisp, high-resolution **Full HD (1920x1080) PNG images** located directly in this directory (`diagrams/*.png`) and embedded throughout the project documentation and main [`README.md`](../README.md) so they display instantly on GitHub without any external rendering tools or CLI dependencies required.
+The existing PNG diagrams are embedded throughout the project documentation and the main [`README.md`](../README.md).
+
+[Detailed AWS architecture (SVG)](./architecture-detailed.svg) brings together all six subnets, security-group ports, dev and prod Terraform settings, the Jenkins release pipeline, and monitoring. Open the SVG directly to zoom in on individual panels.
 
 All diagrams are standardized to showcase **AWS Region `ap-south-1` (Mumbai)**.
 
@@ -11,9 +13,9 @@ All diagrams are standardized to showcase **AWS Region `ap-south-1` (Mumbai)**.
 | # | Architecture Diagram | Image File | Description |
 |---|----------------------|------------|-------------|
 | **1** | **Overall Architecture (Big Picture)** | [**`architecture.png`**](./architecture.png) | Master architectural blueprint: User ➔ Route 53 ➔ WAF ➔ ALB ➔ EC2 ASG ➔ RDS Multi-AZ, plus supporting services. |
-| **2** | **VPC Network Architecture** | [**`network.png`**](./network.png) | Multi-AZ VPC (10.0.0.0/16), 6 subnets across 2 AZs, Route Tables, Internet Gateway & NAT Gateway. |
-| **3** | **Security Architecture** | [**`security.png`**](./security.png) | 5-layer Defence-in-Depth (Perimeter, Network, Application, Data, Identity) & Continuous Auditing. |
-| **4** | **CI/CD Pipeline Flow** | [**`cicd.png`**](./cicd.png) | 8 sequential stages from git push to Trivy vulnerability scan, ECR push, and live deployment. |
+| **2** | **VPC Network Architecture** | [**`network.png`**](./network.png) | Six subnets across two Availability Zones, with traffic ports and dev and prod placement. |
+| **3** | **Security Architecture** | [**`security.png`**](./security.png) | Security-group rules, application and data controls, instance identity, and auditing. |
+| **4** | **CI/CD Pipeline Flow** | [**`cicd.png`**](./cicd.png) | Jenkins tests, Trivy scans, ECR and SSM release steps, EC2 refresh, and the optional ALB smoke test. |
 | **5** | **User Request Flow** | [**`request-flow.png`**](./request-flow.png) | Step-by-step traffic and data path: Client ➔ WAF ➔ ALB ➔ React ➔ Node API ➔ MySQL. |
 | **6** | **Deployment Lifecycle & Rollback** | [**`deployment-flow.png`**](./deployment-flow.png) | Complete deployment lifecycle with automated health verification and zero-downtime rollback. |
 | **7** | **Failure Auto-Recovery** | [**`failure-flow.png`**](./failure-flow.png) | Self-healing sequence when an EC2 instance dies; ALB traffic isolation and ASG replacement. |

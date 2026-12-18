@@ -19,18 +19,18 @@
 #   - optionally add aws-access-key-id / aws-secret-access-key credentials;
 #     without them the pipeline uses this instance role automatically
 #
-# Values marked {{ like this }} are rendered by Terraform templatefile().
+# Terraform templatefile() renders the configuration values below.
 # Runtime shell variables use $${VAR} (escaped so Terraform leaves them alone).
 # ============================================================================
 
 set -euo pipefail
 
-REGION="{{ region }}"
-ENVIRONMENT="{{ environment }}"
-PROJECT_NAME="{{ project_name }}"
+REGION="${region}"
+ENVIRONMENT="${environment}"
+PROJECT_NAME="${project_name}"
 
 exec > >(tee -a /var/log/user-data.log) 2>&1
-echo "[$$(date -Is)] Starting Jenkins user-data ($PROJECT_NAME-$ENVIRONMENT)"
+echo "[$(date -Is)] Starting Jenkins user-data ($PROJECT_NAME-$ENVIRONMENT)"
 
 # ---------------------------------------------------------------------------
 # 1. System packages
@@ -68,7 +68,7 @@ docker build -t jenkins-controller:latest /opt/jenkins
 # 3. Run the controller. The container reaches IMDSv2 (instance role) because
 #    the launch config sets http_put_response_hop_limit = 2.
 # ---------------------------------------------------------------------------
-DOCKER_GID="$$(getent group docker | cut -d: -f3)"
+DOCKER_GID="$(getent group docker | cut -d: -f3)"
 docker rm -f jenkins 2>/dev/null || true
 docker run -d --name jenkins --restart unless-stopped \
   -p 8080:8080 \
@@ -81,14 +81,14 @@ docker run -d --name jenkins --restart unless-stopped \
 # ---------------------------------------------------------------------------
 # 4. Record the one-time admin password + next steps for the operator
 # ---------------------------------------------------------------------------
-for i in $$(seq 1 60); do
+for i in $(seq 1 60); do
   [ -f /var/lib/jenkins/secrets/initialAdminPassword ] && break
   sleep 5
 done
 
-IMDS_TOKEN="$$(curl -fsS -X PUT "http://169.254.169.254/latest/api/token" \
+IMDS_TOKEN="$(curl -fsS -X PUT "http://169.254.169.254/latest/api/token" \
   -H "X-aws-ec2-metadata-token-ttl-seconds: 21600" 2>/dev/null || true)"
-PUBLIC_IP="$$(curl -fsS -H "X-aws-ec2-metadata-token: $${IMDS_TOKEN}" \
+PUBLIC_IP="$(curl -fsS -H "X-aws-ec2-metadata-token: $${IMDS_TOKEN}" \
   http://169.254.169.254/latest/meta-data/public-ipv4 2>/dev/null || echo '<pending>')"
 
 {
@@ -110,4 +110,4 @@ PUBLIC_IP="$$(curl -fsS -H "X-aws-ec2-metadata-token: $${IMDS_TOKEN}" \
   echo "=========================================================="
 } | tee /var/log/jenkins-init.log
 
-echo "[$$(date -Is)] Jenkins user-data finished"
+echo "[$(date -Is)] Jenkins user-data finished"

@@ -1,15 +1,14 @@
 # Secure 3-Tier AWS Web Application
 
-> Production-ready, automated **AWS 3-Tier Cloud Platform** deployed in **AWS Region `ap-south-1` (Mumbai)** using **Terraform (IaC)**, containerized with **Docker**, automated with **Jenkins & Jenkins CI/CD**, and secured with **least-privilege IAM, single-AZ RDS MySQL, and optional AWS WAF v2** (Free Tier defaults).
+> A three-tier AWS portfolio project for `ap-south-1` (Mumbai), provisioned with Terraform, packaged with Docker, and deployed with Jenkins.
 
 [![AWS](https://img.shields.io/badge/AWS-ap--south--1-orange.svg?logo=amazonwebservices&logoColor=white)](https://aws.amazon.com)
 [![Terraform](https://img.shields.io/badge/Terraform-%235835CC.svg?logo=terraform&logoColor=white)](https://www.terraform.io)
 [![Docker](https://img.shields.io/badge/Docker-%232496ED.svg?logo=docker&logoColor=white)](https://www.docker.com)
-[![Jenkins](https://img.shields.io/badge/GitHub%20Actions-%232088FF.svg?logo=githubactions&logoColor=white)](https://github.com/features/actions)
 [![Jenkins](https://img.shields.io/badge/Jenkins-%23D24939.svg?logo=jenkins&logoColor=white)](https://www.jenkins.io)
 [![Node.js](https://img.shields.io/badge/Node.js-v22-green.svg?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![React](https://img.shields.io/badge/React-18-blue.svg?logo=react&logoColor=white)](https://react.dev)
-[![MySQL](https://img.shields.io/badge/MySQL-16-blue.svg?logo=MySQL&logoColor=white)](https://www.MySQL.org)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg?logo=MySQL&logoColor=white)](https://www.MySQL.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 ---
@@ -18,27 +17,29 @@
 
 | 📖 Step-by-Step AWS Setup | 🖥️ Run Free Locally | 🗺️ Architecture Gallery |
 |---|---|---|
-| [**`DEPLOY_STEPS.md`**](./DEPLOY_STEPS.md)<br>*(Beginner-friendly zero-to-live guide)* | `make local-up`<br>*(Docker Compose on your machine)* | [**`diagrams/README.md`**](./diagrams/README.md)<br>*(10 Full HD architecture blueprints)* |
+| [**Implementation guide**](./docs/getting-started.md)<br>*(Local demo, AWS, Jenkins, and troubleshooting)* | [**Docker Compose quick start**](#-quick-start) | [**Architecture diagrams**](./diagrams/README.md) |
 
 ---
 
 ## 🏛️ Master Architecture Blueprint
 
-The platform implements a strict **Multi-AZ 3-Tier Defence-in-Depth Architecture** in `ap-south-1` (Mumbai). Zero compute instances or databases have public IP addresses.
+The application uses a public ALB, private app subnets, and isolated database subnets across two Availability Zones in `ap-south-1`. The dev example uses one desired app instance and single-AZ RDS.
 
 ![Overall Architecture](diagrams/architecture.png)
+
+[Open the detailed AWS architecture diagram](diagrams/architecture-detailed.svg) for subnet CIDRs, traffic ports, Jenkins, and monitoring.
 
 ### 3-Tier Architecture Highlights
 
 1. **Presentation Tier (Public Web Subnets):**
    - **Route 53 + AWS WAF v2 (opt-in via `enable_waf`):** DDoS mitigation, SQLi & XSS inspection, and bad bot blocking.
-   - **Application Load Balancer (ALB):** Multi-AZ public entry point terminating HTTPS/TLS traffic and routing requests to private application targets.
+   - **Application Load Balancer (ALB):** Public entry point across two Availability Zones that routes requests to private app targets. HTTPS is enabled when a domain is configured.
 2. **Application Tier (Private App Subnets — Zero Public IPs):**
    - **Auto Scaling Group (ASG):** Elastic EC2 instances distributed across `ap-south-1a` and `ap-south-1b`.
    - **Containerized Stack:** Docker containers running React Frontend (Nginx reverse proxy on port 80) and Node.js Express REST API (port 3000).
    - **Outbound Connectivity:** NAT Gateway provides secure outbound internet access for package updates and container pulls.
 3. **Database Tier (Private Isolated DB Subnets):**
-   - **Amazon RDS MySQL 16:** Synchronous Multi-AZ standby replica with automated sub-60-second DNS failover.
+   - **Amazon RDS MySQL 8.0:** Single-AZ in the dev example. The prod example enables Multi-AZ.
    - **Security:** Accessible exclusively from Application EC2 security groups on port 3306; strictly isolated from internet routes.
 
 ---
@@ -48,10 +49,10 @@ The platform implements a strict **Multi-AZ 3-Tier Defence-in-Depth Architecture
 | Layer | Technologies Used | Key Responsibilities |
 |---|---|---|
 | **Presentation** | React 18, Vite, Nginx | Responsive SPA, static asset caching, API proxying |
-| **Application** | Node.js 22 LTS, Express.js | REST APIs, JWT authentication, bcrypt hashing, rate limiting |
-| **Database** | MySQL 16, AWS RDS Multi-AZ | ACID relational store, automated daily snapshots, KMS encryption |
+| **Application** | Node.js 22 LTS, Express.js | REST API, JWT authentication, bcrypt password hashing |
+| **Database** | MySQL 8.0 on Amazon RDS | Relational storage, automated backups, encryption at rest |
 | **Infrastructure** | Terraform v1.9+, AWS Cloud (`ap-south-1`) | Declarative IaC, S3 remote state, DynamoDB state locking |
-| **CI/CD Automation** | Jenkins, Jenkins | Automated linting, unit testing, Trivy CVE scanning, rolling deployments |
+| **CI/CD Automation** | Jenkins | Application tests, image builds, Trivy scans, and EC2 instance refresh |
 | **Containerization** | Docker, Amazon ECR | Multi-stage slim container builds, immutable SHA image tagging |
 | **Security & IAM** | AWS WAF (opt-in), KMS, SSM Parameter Store | Dynamic secret injection, IMDSv2 enforcement, zero open SSH (Port 22) |
 | **Observability** | CloudWatch Metrics, Alarms, SNS | Automated health checking, CPU tracking, email incident notifications |
@@ -62,44 +63,23 @@ The platform implements a strict **Multi-AZ 3-Tier Defence-in-Depth Architecture
 
 ### 1. Run Locally (Free — No Cloud Account Required)
 
-Test the complete 3-tier microservice stack locally with Docker Compose:
+**Windows:** Open Docker Desktop, wait for the engine to start, and double-click [Start-Demo.cmd](./Start-Demo.cmd). The app opens at [http://localhost:8080](http://localhost:8080) once MySQL is ready. To stop it, double-click [Stop-Demo.cmd](./Stop-Demo.cmd).
+
+**Terminal:** With Docker running, use this command from the repository root.
 
 ```bash
-# Clone the repository
-git clone https://github.com/shubhu-io/secure-3-tier-aws-web-application.git
-cd secure-3-tier-aws-web-application
-
-# Install all dependencies (backend, frontend, terraform)
-bash scripts/install-deps.sh
-
-# Launch frontend, backend API, and MySQL
-make local-up
+docker compose -f docker/docker-compose.yml up -d --build
 ```
 
 * **Web UI:** [http://localhost](http://localhost)
-* **API Health Check:** [http://localhost/health](http://localhost/health)
-* **Tear Down:** `make local-down`
+* **Database readiness:** [http://localhost/health/ready](http://localhost/health/ready)
+* **Stop local containers:** `docker compose -f docker/docker-compose.yml down`
 
 ---
 
 ### 2. Deploy to AWS (`ap-south-1` Mumbai)
 
-Follow the comprehensive, beginner-friendly guide:
-
-👉 [**Open Step-by-Step AWS Deployment Guide (`DEPLOY_STEPS.md`)**](./DEPLOY_STEPS.md)
-
-**Quick deployment overview:**
-
-```bash
-# 1. Configure credentials
-aws configure
-
-# 2. Initialize and deploy infrastructure via Terraform
-cd terraform
-terraform init -backend-config="cloud/aws/backend.hcl"
-terraform plan  -var="cloud=aws" -var-file="environments/dev/terraform.tfvars"
-terraform apply -var="cloud=aws" -var-file="environments/dev/terraform.tfvars"
-```
+Follow the [implementation guide](./docs/getting-started.md) to create the Terraform state backend, apply the dev configuration, and release both images with Jenkins. Each stage includes a verification step and fixes for common errors.
 
 ---
 
@@ -123,7 +103,7 @@ Detailed operational runbooks, architectural deep dives, and disaster recovery s
 
 | Technical Area | Guide Link | Focus |
 |---|---|---|
-| **Step-by-Step Deployment** | [`DEPLOY_STEPS.md`](./DEPLOY_STEPS.md) | Complete zero-to-live AWS walkthrough with screenshots |
+| **Step-by-Step Implementation** | [Getting started](./docs/getting-started.md) | Local demo, Terraform, Jenkins, and troubleshooting |
 | **Architecture Blueprints** | [`diagrams/README.md`](./diagrams/README.md) | 10 high-resolution Full HD architecture diagrams & explanations |
 | **VPC & Networking** | [`docs/architecture/network.md`](./docs/architecture/network.md) | Subnet CIDRs, NAT gateways, route tables & security groups |
 | **Security Architecture** | [`docs/architecture/security.md`](./docs/architecture/security.md) | 5-layer Defence-in-Depth model & CIS AWS Benchmark alignment |
@@ -143,7 +123,7 @@ To avoid ongoing AWS charges after evaluation, destroy all provisioned infrastru
 
 ```bash
 cd terraform
-terraform destroy -var="cloud=aws" -var-file="environments/dev/terraform.tfvars"
+terraform destroy -var-file="environments/dev/terraform.tfvars"
 ```
 
 ---

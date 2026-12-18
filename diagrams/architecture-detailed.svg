@@ -1,0 +1,245 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1260" viewBox="0 0 1920 1260" role="img" aria-labelledby="title desc">
+  <title id="title">Secure three-tier AWS web application: detailed architecture</title>
+  <desc id="desc">AWS Mumbai architecture with two Availability Zones, six subnets, a public ALB, a private EC2 Auto Scaling group, isolated MySQL on RDS, a Jenkins image delivery pipeline, Terraform infrastructure, and CloudWatch monitoring. Dev and prod reference settings are listed separately.</desc>
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #182f4b; }
+      .title { font-size: 36px; font-weight: 800; }
+      .subtitle { font-size: 19px; }
+      .heading { font-size: 18px; font-weight: 750; }
+      .label { font-size: 19px; font-weight: 750; }
+      .body { font-size: 16px; }
+      .small { font-size: 14px; }
+      .strong { font-weight: 700; }
+      .white { fill: #fff; }
+      .muted { fill: #48647d; }
+      .panel { fill: #fff; stroke: #b8cadf; stroke-width: 1.5; }
+      .node { fill: #fff; stroke: #9bb8d5; stroke-width: 1.5; }
+      .flow { fill: none; stroke: #264e79; stroke-width: 2.5; marker-end: url(#arrow); }
+      .outbound { fill: none; stroke: #007653; stroke-width: 2; stroke-dasharray: 7 5; marker-end: url(#green-arrow); }
+      .port { fill: #fff; stroke: #bacde1; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#264e79"/>
+    </marker>
+    <marker id="green-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#007653"/>
+    </marker>
+    <symbol id="browser" viewBox="0 0 32 32">
+      <rect x="4" y="6" width="24" height="19" rx="3"/><path d="M4 12h24M8 9h1m3 0h1m3 0h1"/>
+    </symbol>
+    <symbol id="load-balancer" viewBox="0 0 32 32">
+      <rect x="12" y="4" width="8" height="6" rx="1"/><rect x="3" y="22" width="8" height="6" rx="1"/><rect x="21" y="22" width="8" height="6" rx="1"/><path d="M16 10v6M7 22v-6h18v6"/>
+    </symbol>
+    <symbol id="compute" viewBox="0 0 32 32">
+      <rect x="6" y="5" width="20" height="22" rx="2"/><path d="M6 12h20M6 19h20m-15-11h2m-2 7h2m-2 7h2"/>
+    </symbol>
+    <symbol id="database" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="7" rx="10" ry="4"/><path d="M6 7v17c0 5.3 20 5.3 20 0V7M6 15c0 5.3 20 5.3 20 0"/>
+    </symbol>
+    <symbol id="shield" viewBox="0 0 32 32">
+      <path d="M16 4l10 4v7c0 6-4 10-10 13C10 25 6 21 6 15V8z"/><path d="m11 16 4 4 6-7"/>
+    </symbol>
+  </defs>
+
+  <rect width="1920" height="1260" fill="#f4f7fb"/>
+  <rect x="20" y="20" width="1880" height="98" rx="8" fill="#072b58"/>
+  <text x="46" y="62" class="title white">SECURE 3-TIER AWS WEB APPLICATION</text>
+  <text x="47" y="94" class="subtitle white">Network topology, security boundaries, delivery pipeline, and operations</text>
+  <rect x="1550" y="49" width="318" height="38" rx="19" fill="#ffc35f"/>
+  <text x="1709" y="74" text-anchor="middle" class="body strong">AWS MUMBAI · ap-south-1</text>
+
+  <!-- Left column: ingress and environment profiles. -->
+  <rect x="20" y="136" width="312" height="275" rx="8" class="panel"/>
+  <path d="M28 136h296a8 8 0 0 1 8 8v29H20v-29a8 8 0 0 1 8-8z" fill="#06569c"/>
+  <text x="36" y="161" class="heading white">CLIENT &amp; EDGE</text>
+  <rect x="36" y="188" width="280" height="66" rx="7" fill="#edf6ff" stroke="#a4c9eb"/>
+  <rect x="48" y="202" width="39" height="39" rx="7" fill="#0864ab"/>
+  <use href="#browser" x="54" y="208" width="27" height="27" fill="none" stroke="#fff" stroke-width="2"/>
+  <text x="101" y="215" class="label">User browser</text>
+  <text x="101" y="238" class="small muted">React UI and JSON API</text>
+  <text x="37" y="283" class="body strong">HTTP 80 in the dev example</text>
+  <text x="37" y="310" class="small">With a domain, Route 53 points to the</text>
+  <text x="37" y="330" class="small">ALB, ACM supplies the certificate,</text>
+  <text x="37" y="350" class="small">and HTTP redirects to HTTPS 443.</text>
+  <text x="37" y="382" class="small strong">Optional AWS WAF attaches to the ALB.</text>
+
+  <rect x="20" y="425" width="312" height="339" rx="8" class="panel"/>
+  <path d="M28 425h296a8 8 0 0 1 8 8v29H20v-29a8 8 0 0 1 8-8z" fill="#923870"/>
+  <text x="36" y="450" class="heading white">TERRAFORM PROFILES</text>
+  <rect x="36" y="479" width="280" height="106" rx="6" fill="#fff5eb" stroke="#efc59c"/>
+  <text x="48" y="502" class="body strong">Dev example</text>
+  <text x="48" y="525" class="small">EC2 min / desired / max · 1 / 1 / 2</text>
+  <text x="48" y="546" class="small">One shared NAT · single-AZ RDS</text>
+  <text x="48" y="567" class="small">RDS backup retention · 7 days</text>
+  <rect x="36" y="598" width="280" height="112" rx="6" fill="#f3edff" stroke="#cbb8ef"/>
+  <text x="48" y="622" class="body strong">Prod example</text>
+  <text x="48" y="645" class="small">EC2 min / desired / max · 2 / 2 / 6</text>
+  <text x="48" y="667" class="small">One NAT per AZ · Multi-AZ RDS</text>
+  <text x="48" y="689" class="small">Domain configured for HTTPS</text>
+  <text x="37" y="739" class="small muted">VPC spans two zones in both profiles.</text>
+
+  <!-- Center: two subnet columns and the resources shared across them. -->
+  <rect x="347" y="136" width="1194" height="628" rx="8" fill="#fff" stroke="#33845c" stroke-width="2"/>
+  <path d="M355 136h1178a8 8 0 0 1 8 8v29H347v-29a8 8 0 0 1 8-8z" fill="#126448"/>
+  <text x="365" y="161" class="heading white">AWS VIRTUAL PRIVATE CLOUD · 10.0.0.0/16</text>
+  <text x="369" y="195" class="body strong">AVAILABILITY ZONE 1</text>
+  <text x="1004" y="195" class="body strong">AVAILABILITY ZONE 2</text>
+
+  <rect x="366" y="211" width="1156" height="151" rx="8" fill="#edf7ff" stroke="#6eb5e6" stroke-width="1.5"/>
+  <text x="382" y="235" class="heading" fill="#06569c">PUBLIC SUBNETS</text>
+  <rect x="383" y="250" width="271" height="85" rx="6" class="node"/>
+  <text x="398" y="273" class="body strong">Public subnet A · 10.0.1.0/24</text>
+  <text x="398" y="296" class="small">ALB node and shared NAT (dev)</text>
+  <text x="398" y="317" class="small muted">Default route to Internet Gateway</text>
+  <rect x="1234" y="250" width="271" height="85" rx="6" class="node"/>
+  <text x="1249" y="273" class="body strong">Public subnet B · 10.0.2.0/24</text>
+  <text x="1249" y="296" class="small">ALB node · second NAT in prod</text>
+  <text x="1249" y="317" class="small muted">Default route to Internet Gateway</text>
+  <rect x="694" y="249" width="500" height="87" rx="7" fill="#fff" stroke="#4293d2" stroke-width="2"/>
+  <rect x="710" y="265" width="48" height="48" rx="8" fill="#0864ab"/>
+  <use href="#load-balancer" x="720" y="275" width="28" height="28" fill="none" stroke="#fff" stroke-width="2"/>
+  <text x="774" y="276" class="label">Internet-facing Application Load Balancer</text>
+  <text x="774" y="300" class="small">Target group sends HTTP to EC2 on TCP 80</text>
+  <text x="774" y="321" class="small muted">ALB target health check · GET /health</text>
+  <path d="M317 221h34v22h325v48h12" class="flow"/>
+
+  <rect x="366" y="396" width="1156" height="171" rx="8" fill="#eaf9f1" stroke="#79cda3" stroke-width="1.5"/>
+  <text x="382" y="420" class="heading">PRIVATE APP SUBNETS</text>
+  <rect x="383" y="436" width="271" height="101" rx="6" class="node"/>
+  <text x="397" y="460" class="body strong">App subnet A · 10.0.11.0/24</text>
+  <text x="397" y="484" class="small">Eligible EC2 placement</text>
+  <text x="397" y="507" class="small muted">Default route to NAT Gateway</text>
+  <rect x="1234" y="436" width="271" height="101" rx="6" class="node"/>
+  <text x="1248" y="460" class="body strong">App subnet B · 10.0.12.0/24</text>
+  <text x="1248" y="484" class="small">Eligible EC2 placement</text>
+  <text x="1248" y="507" class="small muted">Default route to NAT Gateway</text>
+  <rect x="694" y="429" width="500" height="116" rx="7" fill="#fff" stroke="#55a87d" stroke-width="2"/>
+  <rect x="710" y="445" width="48" height="48" rx="8" fill="#167755"/>
+  <use href="#compute" x="720" y="455" width="28" height="28" fill="none" stroke="#fff" stroke-width="2"/>
+  <text x="774" y="455" class="label">EC2 Auto Scaling group · Docker</text>
+  <text x="774" y="478" class="small">Nginx :80 serves React and proxies API requests</text>
+  <text x="774" y="500" class="small">Express :3000 handles JWT auth and item queries</text>
+  <text x="774" y="522" class="small muted">Private IPs · IMDSv2 required · SSM access</text>
+  <path d="M944 337v88" class="flow"/>
+  <rect x="957" y="365" width="169" height="24" rx="6" class="port"/>
+  <text x="967" y="382" class="small strong">HTTP 80 · ALB SG only</text>
+  <path d="M610 436v-94" class="outbound"/>
+  <text x="623" y="382" class="small" fill="#007653">Outbound via NAT</text>
+
+  <rect x="366" y="601" width="1156" height="145" rx="8" fill="#f5efff" stroke="#b89be8" stroke-width="1.5"/>
+  <text x="382" y="624" class="heading">ISOLATED DATABASE SUBNETS</text>
+  <rect x="383" y="639" width="271" height="80" rx="6" class="node"/>
+  <text x="397" y="667" class="body strong">DB subnet A · 10.0.21.0/24</text>
+  <text x="397" y="693" class="small muted">VPC-local route table</text>
+  <rect x="1234" y="639" width="271" height="80" rx="6" class="node"/>
+  <text x="1248" y="667" class="body strong">DB subnet B · 10.0.22.0/24</text>
+  <text x="1248" y="693" class="small muted">VPC-local route table</text>
+  <rect x="694" y="635" width="500" height="88" rx="7" fill="#fff" stroke="#9b71dc" stroke-width="2"/>
+  <rect x="710" y="650" width="48" height="48" rx="8" fill="#7545b0"/>
+  <use href="#database" x="720" y="660" width="28" height="28" fill="none" stroke="#fff" stroke-width="2"/>
+  <text x="774" y="663" class="label">Amazon RDS · MySQL 8.0</text>
+  <text x="774" y="686" class="small">Encrypted gp3 storage · automated backups</text>
+  <text x="774" y="708" class="small muted">RDS subnet group spans both isolated subnets</text>
+  <path d="M944 546v85" class="flow"/>
+  <rect x="957" y="572" width="192" height="24" rx="6" class="port"/>
+  <text x="967" y="589" class="small strong">MySQL 3306 · app SG only</text>
+
+  <!-- Right column: controls and supporting services. -->
+  <rect x="1556" y="136" width="344" height="275" rx="8" class="panel"/>
+  <path d="M1564 136h328a8 8 0 0 1 8 8v29h-344v-29a8 8 0 0 1 8-8z" fill="#126448"/>
+  <text x="1572" y="161" class="heading white">SECURITY BOUNDARIES</text>
+  <use href="#shield" x="1573" y="187" width="31" height="31" fill="none" stroke="#126448" stroke-width="2"/>
+  <text x="1615" y="206" class="body strong">Security group chain</text>
+  <text x="1573" y="238" class="small">Internet → ALB → app SG → DB SG</text>
+  <text x="1573" y="268" class="body strong">EC2 identity</text>
+  <text x="1573" y="291" class="small">Instance role pulls ECR images and</text>
+  <text x="1573" y="311" class="small">reads SSM parameters at startup.</text>
+  <text x="1573" y="343" class="body strong">Application auth</text>
+  <text x="1573" y="366" class="small">bcrypt, JWT, user-scoped item queries,</text>
+  <text x="1573" y="386" class="small">and parameterized SQL.</text>
+
+  <rect x="1556" y="425" width="344" height="339" rx="8" class="panel"/>
+  <path d="M1564 425h328a8 8 0 0 1 8 8v29h-344v-29a8 8 0 0 1 8-8z" fill="#9b4506"/>
+  <text x="1572" y="450" class="heading white">AWS SUPPORTING SERVICES</text>
+  <rect x="1572" y="478" width="312" height="54" rx="6" fill="#fff4e8" stroke="#e8c4a0"/>
+  <text x="1584" y="500" class="body strong">Amazon ECR</text>
+  <text x="1584" y="520" class="small">Tagged frontend and API images</text>
+  <rect x="1572" y="544" width="312" height="75" rx="6" fill="#eaf9f1" stroke="#a4d3bb"/>
+  <text x="1584" y="566" class="body strong">SSM Parameter Store</text>
+  <text x="1584" y="587" class="small">Image URIs and SecureString with DB</text>
+  <text x="1584" y="607" class="small">connection details and JWT secret</text>
+  <rect x="1572" y="631" width="312" height="54" rx="6" fill="#edf6ff" stroke="#a4c9eb"/>
+  <text x="1584" y="653" class="body strong">Amazon S3</text>
+  <text x="1584" y="673" class="small">Terraform state and CloudTrail logs</text>
+  <text x="1573" y="714" class="body strong">CloudTrail records AWS API activity</text>
+  <text x="1573" y="737" class="small muted">Multi-region trail with log validation</text>
+
+  <!-- Jenkins delivery path. -->
+  <rect x="20" y="779" width="1880" height="166" rx="8" class="panel"/>
+  <path d="M28 779h1864a8 8 0 0 1 8 8v29H20v-29a8 8 0 0 1 8-8z" fill="#06569c"/>
+  <text x="36" y="804" class="heading white">JENKINS CI/CD · GIT COMMIT TO AWS RELEASE</text>
+  <g class="node">
+    <rect x="37" y="833" width="207" height="76" rx="7"/><rect x="268" y="833" width="207" height="76" rx="7"/>
+    <rect x="499" y="833" width="207" height="76" rx="7"/><rect x="730" y="833" width="207" height="76" rx="7"/>
+    <rect x="961" y="833" width="207" height="76" rx="7"/><rect x="1192" y="833" width="207" height="76" rx="7"/>
+    <rect x="1423" y="833" width="207" height="76" rx="7"/><rect x="1654" y="833" width="224" height="76" rx="7"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="140" y="863" class="body strong">Git checkout</text><text x="140" y="889" class="small">Select image tag</text>
+    <text x="371" y="863" class="body strong">Test &amp; compile</text><text x="371" y="889" class="small">Node tests · Vite build</text>
+    <text x="602" y="863" class="body strong">Docker build</text><text x="602" y="889" class="small">Frontend and API</text>
+    <text x="833" y="863" class="body strong">Trivy scan</text><text x="833" y="889" class="small">Linux Docker agent</text>
+    <text x="1064" y="863" class="body strong">Push to ECR</text><text x="1064" y="889" class="small">Publish tagged images</text>
+    <text x="1295" y="863" class="body strong">Update SSM</text><text x="1295" y="889" class="small">Set both image URIs</text>
+    <text x="1526" y="863" class="body strong">Refresh EC2</text><text x="1526" y="889" class="small">Start ASG instance refresh</text>
+    <text x="1766" y="863" class="body strong">ALB smoke test</text><text x="1766" y="889" class="small">Optional · GET /health</text>
+  </g>
+  <path d="M248 871h15" class="flow"/><path d="M479 871h15" class="flow"/><path d="M710 871h15" class="flow"/>
+  <path d="M941 871h15" class="flow"/><path d="M1172 871h15" class="flow"/><path d="M1403 871h15" class="flow"/><path d="M1634 871h15" class="flow"/>
+  <text x="38" y="930" class="small muted">On replacement, EC2 user data reads the image URIs and launches both containers. The deploy script starts the refresh, and the smoke test checks the ALB endpoint.</text>
+
+  <!-- Operations, request example, and infrastructure. -->
+  <rect x="20" y="960" width="602" height="237" rx="8" class="panel"/>
+  <path d="M28 960h586a8 8 0 0 1 8 8v29H20v-29a8 8 0 0 1 8-8z" fill="#59328f"/>
+  <text x="36" y="985" class="heading white">MONITORING &amp; ALERTS</text>
+  <rect x="37" y="1015" width="170" height="51" rx="6" fill="#f5efff" stroke="#c3a9e9"/>
+  <rect x="230" y="1015" width="193" height="51" rx="6" fill="#f5efff" stroke="#c3a9e9"/>
+  <rect x="446" y="1015" width="157" height="51" rx="6" fill="#f5efff" stroke="#c3a9e9"/>
+  <text x="122" y="1046" text-anchor="middle" class="body strong">ALB · EC2 · RDS</text>
+  <text x="326" y="1046" text-anchor="middle" class="body strong">CloudWatch alarms</text>
+  <text x="524" y="1039" text-anchor="middle" class="body strong">SNS email</text>
+  <text x="524" y="1057" text-anchor="middle" class="small muted">If subscribed</text>
+  <path d="M211 1041h14" class="flow"/><path d="M427 1041h14" class="flow"/>
+  <text x="38" y="1097" class="body">Track unhealthy ALB targets, compute, and RDS metrics.</text>
+  <text x="38" y="1125" class="body">Separate Compose monitoring stack:</text>
+  <text x="38" y="1152" class="small muted">Prometheus for metrics · Grafana for dashboards</text>
+  <text x="38" y="1174" class="small muted">Promtail and Loki for container logs</text>
+
+  <rect x="637" y="960" width="638" height="237" rx="8" class="panel"/>
+  <path d="M645 960h622a8 8 0 0 1 8 8v29H637v-29a8 8 0 0 1 8-8z" fill="#06569c"/>
+  <text x="653" y="985" class="heading white">EXAMPLE REQUEST · CREATE AN ITEM</text>
+  <text x="654" y="1030" class="body strong">Browser → ALB → Nginx → Express → RDS</text>
+  <text x="654" y="1057" class="small">POST /api/items sends a bearer token. Express checks the JWT,</text>
+  <text x="654" y="1078" class="small">writes the item for that user, and returns JSON to the browser.</text>
+  <text x="654" y="1107" class="small"><tspan class="strong">Readiness:</tspan> /health/ready fails if MySQL is unavailable.</text>
+  <rect x="654" y="1125" width="603" height="55" rx="6" fill="#fff2dd" stroke="#ebbe81"/>
+  <text x="667" y="1147" class="small strong">Nginx preserves the /api/ request path.</text>
+  <text x="667" y="1167" class="small">Run the integration test through the frontend or ALB.</text>
+
+  <rect x="1290" y="960" width="610" height="237" rx="8" class="panel"/>
+  <path d="M1298 960h594a8 8 0 0 1 8 8v29h-610v-29a8 8 0 0 1 8-8z" fill="#126448"/>
+  <text x="1306" y="985" class="heading white">INFRASTRUCTURE &amp; RECOVERY</text>
+  <text x="1307" y="1030" class="body strong">Terraform init → validate → plan → apply</text>
+  <text x="1307" y="1058" class="small">Modules wire VPC routing, security groups, ALB, compute,</text>
+  <text x="1307" y="1079" class="small">RDS, ECR, and monitoring. State uses an S3 backend.</text>
+  <text x="1307" y="1110" class="body strong">Instance recovery</text>
+  <text x="1307" y="1132" class="small">The ASG uses ELB health checks to replace unhealthy instances.</text>
+  <text x="1307" y="1160" class="body strong">Database recovery</text>
+  <text x="1307" y="1181" class="small">RDS provides automated backups. The prod example enables Multi-AZ.</text>
+
+  <path d="M20 1215h1880" stroke="#b8cadf"/>
+  <path d="M38 1236h26" class="flow"/><text x="76" y="1241" class="small muted">Request or deployment flow</text>
+  <path d="M292 1236h26" class="outbound"/><text x="330" y="1241" class="small muted">Outbound internet route</text>
+  <text x="1886" y="1241" text-anchor="end" class="small muted">Source: Terraform AWS modules, Jenkins pipeline, and Docker configuration</text>
+</svg>

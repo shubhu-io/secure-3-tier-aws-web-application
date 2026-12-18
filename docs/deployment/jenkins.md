@@ -1,21 +1,14 @@
-# Self-hosted Jenkins (alternative CI/CD engine)
+# Self-hosted Jenkins on EC2
 
-This guide provisions a self-hosted **Jenkins controller** on EC2 with
-Terraform and wires it up as the **alternative CI/CD engine** to GitHub
-Actions. Both engines run the exact same `cicd/scripts/` — so a build from
-Jenkins is byte-identical to one from Jenkins.
-
-> ⚠️ **COST WARNING** — a `t3.medium` Jenkins box is ~$15–25/month. It **overlaps**
-> Jenkins (both deploy the same branch). Pick **one** engine as your
-> source of truth. If you only want CI/CD and use GitHub, skip this guide.
+Use this guide if you need a Jenkins controller for the [AWS demo](../getting-started.md). The controller adds an EC2 instance and storage to the dev environment.
 
 ## What you get
 
 | Piece | What it is |
 | ----- | ---------- |
-| `terraform/cloud/<cloud>/modules/jenkins/` | EC2 controller + SG (UI 8080, agents 50000) + IAM role reusing the CI/CD policy |
-| `cicd/Jenkinsfile` | **Deploy** pipeline (CI → ECR push → SSM → ASG refresh → optional EKS → smoke test) |
-| `cicd/Jenkinsfile-ci` | **CI** pipeline (manifest validate → per-service test/build/scan → Terraform fmt/validate) — mirrors `.github/workflows/ci.yml` |
+| `terraform/cloud/aws/modules/jenkins/` | EC2 controller, security group, and deployment IAM role |
+| `cicd/Jenkinsfile` | **Deploy** pipeline for tests, image builds, Trivy, ECR, SSM, and EC2 instance refresh |
+| `cicd/Jenkinsfile-ci` | Separate CI job that expects tfsec and Checkov configuration files |
 | `stack.json` | The manifest both pipelines read — one entry per service, zero pipeline edits |
 
 The controller runs a **container** (Jenkins LTS + AWS CLI v2 + kubectl + Docker
@@ -28,11 +21,8 @@ keys are needed on the box**.
 In your environment file (e.g. `terraform/environments/dev/terraform.tfvars`):
 
 ```hcl
-enable_jenkins        = true
-jenkins_ingress_cidrs = ["203.0.113.5/32"]   # LOCK THIS DOWN to your IP(s)!
-# jenkins_key_name    = "my-key"             # optional SSH key; empty = SSM Session Manager
-# jenkins_instance_type = "t3.medium"        # default
-# jenkins_kubectl_version = "v1.31.0"        # match your EKS cluster, if any
+aws_enable_jenkins        = true
+aws_jenkins_ingress_cidrs = ["203.0.113.5/32"] # Replace with your public IP.
 ```
 
 Then apply:
@@ -42,14 +32,9 @@ cd terraform
 terraform init -backend-config="environments/dev/backend.hcl"
 terraform plan -var-file="environments/dev/terraform.tfvars" -out=plan.tfplan
 terraform apply plan.tfplan
-
-terraform output jenkins_url          # http://<PUBLIC_IP>:8080
-terraform output jenkins_public_ip
 ```
 
-> Default `jenkins_ingress_cidrs = ["0.0.0.0/0"]` is a **lab-only** default —
-> the UI has no auth until you unlock it. Lock the CIDR to your IPs for anything
-> real.
+In the EC2 console, find the running instance named `<project>-dev-jenkins`. Use its instance ID for Session Manager and its public IPv4 address for the setup page on port `8080`.
 
 ## 2. Initial setup (first boot)
 
@@ -64,7 +49,7 @@ sudo tail -f /var/log/jenkins-init.log      # or: cat /var/log/jenkins-init.log
 Then, in the browser:
 
 1. Open `http://<PUBLIC_IP>:8080`, paste the **initial admin password** from the
-   log, and install the suggested plugins.
+   log, and install the suggested plugins plus **Workspace Cleanup** for `cleanWs`.
 2. **Manage Jenkins → Nodes → built-in node**: add the labels **`docker`** and
    **`linux`** (and raise executors to 2). The pipelines target
    `agent { label 'docker && linux' }`.
@@ -106,8 +91,7 @@ Job config (both):
 | `AUTO_DEPLOY` | `true` | `false` = build + scan only (no push/deploy) |
 | `IMAGE_TAG` | *(empty)* | override; empty = git SHA |
 | `ALB_URL` | *(empty)* | smoke test target after deploy |
-| `DEPLOY_EKS` | `false` | also deploy to EKS (needs `enable_eks=true` + kubectl) |
-| `K8S_CLUSTER` | *(empty)* | EKS cluster; empty = `<project>-<env>-eks` |
+| `DEPLOY_K8S` | `false` | Keep disabled for the EC2 demo |
 
 ## 4. GitHub → Jenkins webhook (optional)
 
@@ -161,7 +145,7 @@ ALB_URL="http://..." ATTEMPTS=36 bash cicd/scripts/smoke-test.sh
 ```bash
 # remove the controller (cost stops immediately)
 cd terraform
-terraform apply -var-file="environments/dev/terraform.tfvars"   # after enable_jenkins = false
+terraform apply -var-file="environments/dev/terraform.tfvars"   # after aws_enable_jenkins = false
 # or destroy everything
 terraform destroy -var-file="environments/dev/terraform.tfvars"
 ```

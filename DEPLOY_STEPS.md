@@ -1,4 +1,6 @@
 # 🚀 Complete AWS 3-Tier Web Application Deployment Guide
+
+For a first implementation, use the [short AWS setup guide](docs/getting-started.md). It uses the current Terraform and Jenkins entry points and includes a verification step and common fixes at each stage.
 ### *An Ultra-Detailed, Step-by-Step DevOps Manual from Zero to Live Production*
 
 > **Target Audience:** Complete beginners to AWS, Terraform, Docker, and DevOps.  
@@ -562,7 +564,6 @@ Terraform has been successfully initialized!
 
 ```bash
 terraform plan \
-  -var="cloud=aws" \
   -var-file="environments/dev/terraform.tfvars"
 ```
 
@@ -605,7 +606,6 @@ Now, execute the deployment:
 
 ```bash
 terraform apply \
-  -var="cloud=aws" \
   -var-file="environments/dev/terraform.tfvars"
 ```
 
@@ -1082,7 +1082,6 @@ Navigate to the `terraform/` folder and execute:
 cd terraform
 
 terraform destroy \
-  -var="cloud=aws" \
   -var-file="environments/dev/terraform.tfvars"
 ```
 
@@ -1206,16 +1205,16 @@ bash scripts/bootstrap-state.sh ap-south-1
 terraform init -backend-config="cloud/aws/backend.hcl" -backend-config="key=aws/dev/terraform.tfstate" -backend-config="region=ap-south-1"
 
 # Plan
-terraform plan -var="cloud=aws" -var-file="environments/dev/terraform.tfvars"
+terraform plan -var-file="environments/dev/terraform.tfvars"
 
 # Apply
-terraform apply -var="cloud=aws" -var-file="environments/dev/terraform.tfvars" -auto-approve
+terraform apply -var-file="environments/dev/terraform.tfvars"
 
 # Output Values
 terraform output
 
 # Destroy
-terraform destroy -var="cloud=aws" -var-file="environments/dev/terraform.tfvars" -auto-approve
+terraform destroy -var-file="environments/dev/terraform.tfvars"
 ```
 
 ### 🐳 Docker & ECR
