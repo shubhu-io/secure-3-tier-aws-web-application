@@ -61,11 +61,19 @@ The application uses a public ALB, private app subnets, and isolated database su
 
 ## ⚡ Quick Start
 
-### 1. Run Locally (Free — No Cloud Account Required)
+### 1. Run Locally (Free — No AWS Account Needed)
 
-**Windows:** Open Docker Desktop, wait for the engine to start, and double-click [Start-Demo.cmd](./Start-Demo.cmd). The app opens at [http://localhost:8080](http://localhost:8080) once MySQL is ready. To stop it, double-click [Stop-Demo.cmd](./Stop-Demo.cmd).
+This app has 3 parts that Docker starts together: **Frontend** (React + Nginx), **Backend** (Node.js + Express API), and **Database** (MySQL).
 
-**Terminal:** With Docker running, use this command from the repository root.
+**Windows (easiest — 2 clicks):**
+1. Install and open **Docker Desktop**. Wait until it shows **"Engine running"**.
+2. In the project folder, double-click [Start-Demo.cmd](./Start-Demo.cmd).
+   - The first start takes 2–5 minutes to build the containers.
+   - Your browser opens automatically at [http://localhost:8080](http://localhost:8080) once MySQL is ready.
+3. **Test it:** Sign up with a demo email and password, log in, add an item, and delete it.
+4. **Stop it:** Double-click [Stop-Demo.cmd](./Stop-Demo.cmd). Your saved items are kept for next time.
+
+**Terminal (any OS, with Docker running):**
 
 ```bash
 docker compose -f docker/docker-compose.yml up -d --build
@@ -77,9 +85,41 @@ docker compose -f docker/docker-compose.yml up -d --build
 
 ---
 
-### 2. Deploy to AWS (`ap-south-1` Mumbai)
+### 2. Deploy to AWS (`ap-south-1` Mumbai — Optional, Can Cost Money)
 
-Follow the [implementation guide](./docs/getting-started.md) to create the Terraform state backend, apply the dev configuration, and release both images with Jenkins. Each stage includes a verification step and fixes for common errors.
+Only do this after the local run works. AWS resources (ALB, NAT Gateway, EC2, RDS) incur charges while running.
+
+1. **Install & log in:** Install **AWS CLI**, **Terraform** (1.5+), and **Git Bash**, then run:
+   ```bash
+   aws configure
+   aws sts get-caller-identity
+   terraform version
+   ```
+2. **Create Terraform state storage (one time only):**
+   ```bash
+   bash terraform/scripts/bootstrap-state.sh ap-south-1 YOUR_UNIQUE_STATE_BUCKET
+   cp terraform/environments/dev/terraform.tfvars.example terraform/environments/dev/terraform.tfvars
+   ```
+   - Edit `terraform/environments/dev/backend.hcl` and replace `your-org-terraform-state` with your bucket name.
+   - Edit `terraform/environments/dev/terraform.tfvars` and set a short unique `project_name` and `notification_email`.
+3. **Create the AWS infrastructure:**
+   ```bash
+   terraform -chdir=terraform init -backend-config=environments/dev/backend.hcl
+   terraform -chdir=terraform validate
+   terraform -chdir=terraform plan -var-file=environments/dev/terraform.tfvars -out=dev.tfplan
+   terraform -chdir=terraform apply dev.tfplan
+   terraform -chdir=terraform output -raw app_url
+   ```
+4. **Deploy the app with Jenkins:**
+   - Create a **Pipeline script from SCM** job on a `docker` + `linux` agent pointing to this repo and script path `cicd/Jenkinsfile`.
+   - Click **Build with Parameters**: `CLOUD=aws`, `ENVIRONMENT=dev`, `REGION=ap-south-1`, `PROJECT=<your project_name>`, `AUTO_DEPLOY=true`, `DEPLOY_K8S=false`, `ALB_URL=<your app_url>`.
+   - Wait for the Auto Scaling group instance refresh to finish, then open `app_url` and test login + adding an item.
+5. **Delete everything when done (stops billing):**
+   ```bash
+   terraform -chdir=terraform destroy -var-file=environments/dev/terraform.tfvars
+   ```
+
+For troubleshooting tables and full details, see the [implementation guide](./docs/getting-started.md).
 
 ---
 
